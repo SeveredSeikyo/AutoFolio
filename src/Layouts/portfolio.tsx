@@ -24,10 +24,55 @@ interface Skill {
   icon: React.ReactNode;
 }
 
+interface HomeData {
+  name: string;
+  tagline: string;
+  githubLink: string;
+  linkedinLink: string;
+  email: string;
+}
+
+interface AboutData {
+  aboutText: string;
+  resumeLink: string;
+  profilePicLink: string;
+}
+
+interface ProjectData {
+  title: string;
+  description: string;
+  imageLink: string;
+  technologies: string[];
+  githubRepo: string;
+  demoLink: string;
+}
+
+interface SkillData {
+  name: string;
+  proficiency: number;
+}
+
+interface ContactData {
+  contactTagline: string;
+  githubUsername: string;
+  linkedinUsername: string;
+  getInTouchEmail: string;
+}
+
+interface FormData {
+  home: HomeData;
+  about: AboutData;
+  projects: ProjectData[];
+  skills: SkillData[];
+  contact: ContactData;
+}
+
 const Portfolio: React.FC = () => {
   const [activeSection, setActiveSection] = useState<string>('home');
   const [scrollY, setScrollY] = useState<number>(0);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
+  const [folioData, setFolioData] = useState<FormData | null>(null);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
 
   const navItems: NavItem[] = [
     { name: 'Home', href: '#home' },
@@ -37,38 +82,50 @@ const Portfolio: React.FC = () => {
     { name: 'Contact', href: '#contact' },
   ];
 
-  const projects: Project[] = [
-    {
-      title: 'E-Commerce Platform',
-      description: 'Full-stack e-commerce solution with modern UI/UX, payment integration, and admin dashboard.',
-      tech: ['React', 'Node.js', 'MongoDB', 'Stripe'],
-      github: 'https://github.com',
-      demo: 'https://demo.com'
-    },
-    {
-      title: 'Task Management App',
-      description: 'Collaborative task management tool with real-time updates and team collaboration features.',
-      tech: ['Next.js', 'TypeScript', 'Prisma', 'PostgreSQL'],
-      github: 'https://github.com',
-      demo: 'https://demo.com'
-    },
-    {
-      title: 'AI Chat Interface',
-      description: 'Modern chat interface powered by AI with real-time messaging and smart responses.',
-      tech: ['React', 'Python', 'FastAPI', 'OpenAI'],
-      github: 'https://github.com',
-      demo: 'https://demo.com'
+  const fetchPortfolioData = async () => {
+    try {
+      setIsLoading(true);
+      const response = await fetch('/api/fetchData', {
+        method: 'GET',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      const data = await response.json();
+      const { formData } = data;
+      setFolioData(formData);
+      console.log(formData);
+    } catch (error) {
+      console.log(error);
+    } finally {
+      setIsLoading(false);
     }
-  ];
+  };
 
-  const skills: Skill[] = [
-    { name: 'Frontend Development', level: 90, icon: <Code className="w-6 h-6" /> },
-    { name: 'React/Next.js', level: 95, icon: <Globe className="w-6 h-6" /> },
-    { name: 'TypeScript', level: 85, icon: <Code className="w-6 h-6" /> },
-    { name: 'UI/UX Design', level: 80, icon: <Palette className="w-6 h-6" /> },
-    { name: 'Database Design', level: 75, icon: <Database className="w-6 h-6" /> },
-    { name: 'Node.js', level: 85, icon: <Code className="w-6 h-6" /> },
-  ];
+  // Default skills icons mapping
+  const getSkillIcon = (skillName: string): React.ReactNode => {
+    const iconMap: { [key: string]: React.ReactNode } = {
+      'frontend development': <Code className="w-6 h-6" />,
+      'react/next.js': <Globe className="w-6 h-6" />,
+      'typescript': <Code className="w-6 h-6" />,
+      'ui/ux design': <Palette className="w-6 h-6" />,
+      'database design': <Database className="w-6 h-6" />,
+      'node.js': <Code className="w-6 h-6" />,
+    };
+    return iconMap[skillName.toLowerCase()] || <Code className="w-6 h-6" />;
+  };
+
+  // Get first name from full name
+  const getFirstName = (fullName: string): string => {
+    if (!fullName) return 'User';
+    return fullName.split(' ')[0];
+  };
+
+  // Get initials for navbar
+  const getInitials = (fullName: string): string => {
+    if (!fullName) return 'U';
+    const names = fullName.trim().split(' ');
+    if (names.length === 1) return names[0].charAt(0).toUpperCase();
+    return names[0].charAt(0).toUpperCase() + names[names.length - 1].charAt(0).toUpperCase();
+  };
 
   useEffect(() => {
     const handleScroll = () => setScrollY(window.scrollY);
@@ -84,6 +141,8 @@ const Portfolio: React.FC = () => {
       });
       if (current) setActiveSection(current);
     };
+    
+    fetchPortfolioData();
 
     window.addEventListener('scroll', handleScroll);
     window.addEventListener('scroll', handleScrollSpy);
@@ -103,11 +162,32 @@ const Portfolio: React.FC = () => {
     setIsMobileMenuOpen(!isMobileMenuOpen);
   };
 
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-white">
+        <div className="text-center">
+          <div className="w-16 h-16 border-4 border-gray-300 border-t-black rounded-full animate-spin mb-4"></div>
+          <p className="text-gray-600 font-light">Loading portfolio...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!folioData) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-white">
+        <div className="text-center">
+          <p className="text-gray-600 font-light">Failed to load portfolio data.</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <>
       <Head>
-        <title>John Doe - Full Stack Developer</title>
-        <meta name="description" content="Portfolio of John Doe, Full Stack Developer" />
+        <title>{folioData.home?.name || 'Portfolio'} - Full Stack Developer</title>
+        <meta name="description" content={`Portfolio of ${folioData.home?.name || 'Developer'}, Full Stack Developer`} />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
       </Head>
 
@@ -115,7 +195,12 @@ const Portfolio: React.FC = () => {
       <nav className="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-sm border-b border-gray-200">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
-            <div className="text-2xl font-bold text-black tracking-tight">JD</div>
+            <button
+              onClick={() => scrollToSection('home')}
+              className="text-2xl font-bold text-black tracking-tight hover:opacity-80 transition-opacity duration-300 cursor-pointer"
+            >
+              {getFirstName(folioData.home?.name || '')}
+            </button>
             
             {/* Desktop Navigation */}
             <div className="hidden md:flex space-x-8">
@@ -194,7 +279,7 @@ const Portfolio: React.FC = () => {
               transform: `translateY(${scrollY * -0.2}px)`,
             }}
           >
-            John Doe
+            {folioData.home?.name || 'Your Name'}
           </h1>
           <div
             className="w-24 h-px bg-black mx-auto mb-6"
@@ -208,12 +293,18 @@ const Portfolio: React.FC = () => {
               transform: `translateY(${scrollY * -0.1}px)`,
             }}
           >
-            Full Stack Developer & Minimalist
+            {folioData.home?.tagline || 'Full Stack Developer & Minimalist'}
           </p>
           <div className="flex justify-center space-x-8 mb-16">
-            <Github className="w-6 h-6 text-gray-600 hover:text-black cursor-pointer transition-colors duration-300" />
-            <Linkedin className="w-6 h-6 text-gray-600 hover:text-black cursor-pointer transition-colors duration-300" />
-            <Mail className="w-6 h-6 text-gray-600 hover:text-black cursor-pointer transition-colors duration-300" />
+            <a href={folioData.home?.githubLink} target="_blank" rel="noopener noreferrer">
+              <Github className="w-6 h-6 text-gray-600 hover:text-black cursor-pointer transition-colors duration-300" />
+            </a>
+            <a href={folioData.home?.linkedinLink} target="_blank" rel="noopener noreferrer">
+              <Linkedin className="w-6 h-6 text-gray-600 hover:text-black cursor-pointer transition-colors duration-300" />
+            </a>
+            <a href={`mailto:${folioData.home?.email}`}>
+              <Mail className="w-6 h-6 text-gray-600 hover:text-black cursor-pointer transition-colors duration-300" />
+            </a>
           </div>
           <button
             onClick={() => scrollToSection('about')}
@@ -231,22 +322,49 @@ const Portfolio: React.FC = () => {
             <div>
               <h2 className="text-4xl font-light text-black mb-8 tracking-tight">About</h2>
               <div className="w-16 h-px bg-black mb-8" />
-              <p className="text-lg text-gray-700 mb-6 font-light leading-relaxed">
-                I believe in the power of simplicity. Clean code, minimal design, and 
-                purposeful solutions drive my approach to development.
-              </p>
-              <p className="text-lg text-gray-700 mb-8 font-light leading-relaxed">
-                With over 5 years of experience, I craft digital experiences that are 
-                both functional and beautiful, always focusing on what truly matters.
-              </p>
-              <button className="border-2 border-black text-black px-8 py-3 hover:bg-black hover:text-white transition-all duration-300 font-light tracking-wide">
+              <div className="text-lg text-gray-700 mb-8 font-light leading-relaxed">
+                {folioData.about?.aboutText ? (
+                  folioData.about.aboutText.split('\n').map((paragraph, index) => (
+                    <p key={index} className="mb-6">
+                      {paragraph}
+                    </p>
+                  ))
+                ) : (
+                  <>
+                    <p className="mb-6">
+                      I believe in the power of simplicity. Clean code, minimal design, and 
+                      purposeful solutions drive my approach to development.
+                    </p>
+                    <p className="mb-6">
+                      With over 5 years of experience, I craft digital experiences that are 
+                      both functional and beautiful, always focusing on what truly matters.
+                    </p>
+                  </>
+                )}
+              </div>
+              <a 
+                href={folioData.about?.resumeLink || '#'} 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="inline-block border-2 border-black text-black px-8 py-3 hover:bg-black hover:text-white transition-all duration-300 font-light tracking-wide"
+              >
                 RESUME
-              </button>
+              </a>
             </div>
             <div className="relative">
-              <div className="w-80 h-80 border border-gray-300 mx-auto relative">
-                <div className="absolute inset-4 bg-gray-200" />
-                <div className="absolute inset-8 bg-gray-100" />
+              <div className="w-80 h-80 border border-gray-300 mx-auto relative overflow-hidden">
+                {folioData.about?.profilePicLink ? (
+                  <img 
+                    src={folioData.about.profilePicLink} 
+                    alt={folioData.home?.name || 'Profile'}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <>
+                    <div className="absolute inset-4 bg-gray-200" />
+                    <div className="absolute inset-8 bg-gray-100" />
+                  </>
+                )}
               </div>
             </div>
           </div>
@@ -261,7 +379,7 @@ const Portfolio: React.FC = () => {
             <div className="w-16 h-px bg-black mx-auto" />
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {projects.map((project, index) => (
+            {(folioData.projects && folioData.projects.length > 0 ? folioData.projects : []).map((project, index) => (
               <div
                 key={index}
                 className="group cursor-pointer"
@@ -272,14 +390,24 @@ const Portfolio: React.FC = () => {
               >
                 <div className="border border-gray-200 hover:border-black transition-all duration-300 bg-white">
                   <div className="h-48 bg-gray-100 relative overflow-hidden">
-                    <div className="absolute inset-0 bg-gradient-to-br from-gray-200 to-gray-300 opacity-50" />
-                    <div className="absolute bottom-4 right-4 w-8 h-8 border-2 border-white bg-black group-hover:bg-white group-hover:border-black transition-all duration-300" />
+                    {project.imageLink ? (
+                      <img 
+                        src={project.imageLink} 
+                        alt={project.title}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <>
+                        <div className="absolute inset-0 bg-gradient-to-br from-gray-200 to-gray-300 opacity-50" />
+                        <div className="absolute bottom-4 right-4 w-8 h-8 border-2 border-white bg-black group-hover:bg-white group-hover:border-black transition-all duration-300" />
+                      </>
+                    )}
                   </div>
                   <div className="p-6">
                     <h3 className="text-xl font-light text-black mb-3 tracking-tight">{project.title}</h3>
                     <p className="text-gray-600 mb-4 font-light text-sm leading-relaxed">{project.description}</p>
                     <div className="flex flex-wrap gap-2 mb-6">
-                      {project.tech.map((tech, techIndex) => (
+                      {(project.technologies || []).map((tech, techIndex) => (
                         <span
                           key={techIndex}
                           className="px-3 py-1 border border-gray-300 text-gray-600 text-xs font-light tracking-wide"
@@ -289,17 +417,27 @@ const Portfolio: React.FC = () => {
                       ))}
                     </div>
                     <div className="flex space-x-6">
-                      {project.github && (
-                        <button className="flex items-center space-x-2 text-gray-600 hover:text-black transition-colors duration-300 font-light text-sm tracking-wide">
+                      {project.githubRepo && (
+                        <a 
+                          href={project.githubRepo}
+                          target="_blank" 
+                          rel="noopener noreferrer"
+                          className="flex items-center space-x-2 text-gray-600 hover:text-black transition-colors duration-300 font-light text-sm tracking-wide"
+                        >
                           <Github className="w-4 h-4" />
                           <span>CODE</span>
-                        </button>
+                        </a>
                       )}
-                      {project.demo && (
-                        <button className="flex items-center space-x-2 text-gray-600 hover:text-black transition-colors duration-300 font-light text-sm tracking-wide">
+                      {project.demoLink && (
+                        <a 
+                          href={project.demoLink}
+                          target="_blank" 
+                          rel="noopener noreferrer"
+                          className="flex items-center space-x-2 text-gray-600 hover:text-black transition-colors duration-300 font-light text-sm tracking-wide"
+                        >
                           <ExternalLink className="w-4 h-4" />
                           <span>DEMO</span>
-                        </button>
+                        </a>
                       )}
                     </div>
                   </div>
@@ -318,22 +456,22 @@ const Portfolio: React.FC = () => {
             <div className="w-16 h-px bg-black mx-auto" />
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {skills.map((skill, index) => (
+            {(folioData.skills && folioData.skills.length > 0 ? folioData.skills : []).map((skill, index) => (
               <div key={index} className="group">
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center space-x-3">
                     <div className="w-8 h-8 border border-gray-300 group-hover:border-black transition-colors duration-300 flex items-center justify-center text-gray-600 group-hover:text-black">
-                      {skill.icon}
+                      {getSkillIcon(skill.name)}
                     </div>
                     <span className="font-light text-black tracking-wide">{skill.name}</span>
                   </div>
-                  <span className="text-sm text-gray-600 font-light">{skill.level}%</span>
+                  <span className="text-sm text-gray-600 font-light">{skill.proficiency}%</span>
                 </div>
                 <div className="w-full h-px bg-gray-300">
                   <div
                     className="h-px bg-black transition-all duration-1000 delay-300"
                     style={{
-                      width: `${Math.min(skill.level, Math.max(0, (scrollY - 1800) / 15))}%`
+                      width: `${Math.min(skill.proficiency, Math.max(0, (scrollY - 1800) / 15))}%`
                     }}
                   />
                 </div>
@@ -350,25 +488,34 @@ const Portfolio: React.FC = () => {
             <h2 className="text-4xl font-light mb-4 tracking-tight">Contact</h2>
             <div className="w-16 h-px bg-white mx-auto mb-12" />
             <p className="text-xl text-gray-300 mb-16 max-w-2xl mx-auto font-light leading-relaxed">
-              Let&apos;s create something meaningful together.
+              {folioData.contact?.contactTagline || "Let's create something meaningful together."}
             </p>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-12 mb-16">
               <div className="text-center">
                 <Mail className="w-6 h-6 mx-auto mb-4 text-gray-400" />
-                <p className="text-gray-300 font-light">john.doe@email.com</p>
+                <p className="text-gray-300 font-light">
+                  {folioData.contact?.getInTouchEmail || folioData.home?.email || 'your.email@email.com'}
+                </p>
               </div>
               <div className="text-center">
                 <Github className="w-6 h-6 mx-auto mb-4 text-gray-400" />
-                <p className="text-gray-300 font-light">@johndoe</p>
+                <p className="text-gray-300 font-light">
+                  @{folioData.contact?.githubUsername || 'username'}
+                </p>
               </div>
               <div className="text-center">
                 <Linkedin className="w-6 h-6 mx-auto mb-4 text-gray-400" />
-                <p className="text-gray-300 font-light">John Doe</p>
+                <p className="text-gray-300 font-light">
+                  {folioData.contact?.linkedinUsername || folioData.home?.name || 'Your Name'}
+                </p>
               </div>
             </div>
-            <button className="border-2 border-white text-white px-8 py-3 hover:bg-white hover:text-black transition-all duration-300 font-light tracking-wide">
+            <a 
+              href={`mailto:${folioData.contact?.getInTouchEmail || folioData.home?.email}`}
+              className="inline-block border-2 border-white text-white px-8 py-3 hover:bg-white hover:text-black transition-all duration-300 font-light tracking-wide"
+            >
               GET IN TOUCH
-            </button>
+            </a>
           </div>
         </div>
       </section>

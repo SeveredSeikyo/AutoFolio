@@ -197,7 +197,7 @@ const PortfolioAdminForm: React.FC = () => {
 
         // Here you would typically send data to your API
         console.log('Portfolio data:', portfolioData);
-        const res = await fetch('http://localhost:3000/api/updatefolio', {
+        const res = await fetch('/api/updatefolio', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(portfolioData),
