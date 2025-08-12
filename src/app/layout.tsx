@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Thanmay Sadguru | Full-Stack Developer",
+  title: "My Portfolio",
   description: "Aspriring Full-Stack Developer",
 };
 
