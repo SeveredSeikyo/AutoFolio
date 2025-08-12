@@ -1,0 +1,38 @@
+{
+  "home": {
+    "name": "John",
+    "tagline": "Web Dev",
+    "githubLink": "github.com",
+    "linkedinLink": "linkedin.com",
+    "email": "jd@gmail.com"
+  },
+  "about": {
+    "aboutText": "Hello!!!!",
+    "resumeLink": "https://drive.google.com/",
+    "profilePicLink": "https://example.com/"
+  },
+  "projects": [
+    {
+      "title": "E-Commerce",
+      "description": "Hello",
+      "imageLink": "https://example.com/1.png",
+      "technologies": [
+        "React"
+      ],
+      "githubRepo": "github.com",
+      "demoLink": "demo.example.com"
+    }
+  ],
+  "skills": [
+    {
+      "name": "ReactJS",
+      "proficiency": 100
+    }
+  ],
+  "contact": {
+    "contactTagline": "Let's create something",
+    "githubUsername": "john doe",
+    "linkedinUsername": "john-doe",
+    "getInTouchEmail": "contact@johndoe.com"
+  }
+}
